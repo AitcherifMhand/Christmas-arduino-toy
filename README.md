@@ -1,22 +1,22 @@
 
 # Table of Contents
 
-1.  [Introduction](#orgeea0632)
-    1.  [Hardware/Software platform](#org2020900)
-    2.  [Seeed studio tutorials](#org6f07129)
-    3.  [FreeRTOS](#org214697c)
-2.  [Project](#orgd7cfd1c)
-    1.  [List of sensors and actuators used in the project](#orgb22f524)
-    2.  [Description](#orga6feba8)
+1.  [Introduction](#org3e99039)
+    1.  [Hardware/Software platform](#org181e2f6)
+    2.  [Seeed studio tutorials](#orgf2de296)
+    3.  [FreeRTOS](#orgf2e64a9)
+2.  [Project](#org103fbb5)
+    1.  [List of sensors and actuators used in the project](#org2150560)
+    2.  [Description](#org89ca0ea)
 
 
 
-<a id="orgeea0632"></a>
+<a id="org3e99039"></a>
 
 # Introduction
 
 
-<a id="org2020900"></a>
+<a id="org181e2f6"></a>
 
 ## Hardware/Software platform
 
@@ -32,7 +32,7 @@ program the platform, you need to use one of the two IDEs :
 I personnally use PlatformIO, and I recommend you to do the same. 
 
 
-<a id="org6f07129"></a>
+<a id="orgf2de296"></a>
 
 ## Seeed studio tutorials
 
@@ -50,7 +50,7 @@ the board.
 -   <https://github.com/Seeed-Studio/Sketchbook_Starter_Kit_for_Arduino>
 
 
-<a id="org214697c"></a>
+<a id="orgf2e64a9"></a>
 
 ## FreeRTOS
 
@@ -65,12 +65,12 @@ different for the Arduino IDE and for the PlatformIO.
 -   [Using FreeRTOS on PlatformIO](https://docs.platformio.org/en/latest/frameworks/freertos.html)
 
 
-<a id="orgd7cfd1c"></a>
+<a id="org103fbb5"></a>
 
 # Project
 
 
-<a id="orgb22f524"></a>
+<a id="org2150560"></a>
 
 ## List of sensors and actuators used in the project
 
@@ -84,7 +84,7 @@ different for the Arduino IDE and for the PlatformIO.
 -   the potentiometer.
 
 
-<a id="orga6feba8"></a>
+<a id="org89ca0ea"></a>
 
 ## Description
 
