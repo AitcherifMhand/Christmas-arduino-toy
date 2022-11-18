@@ -50,7 +50,6 @@
 ** List of sensors and actuators used in the project
   
    - The button;
-   - the sound sensor;
    - the buzzer; 
    - the display;
    - the light sensor;
@@ -75,7 +74,7 @@
       temperature sensor (possibly in Celsius degrees).
 
    3) In the third mode =Angle=, the display shows the values coming
-      from the potentiometer and usess the step motor.
+      from the potentiometer and uses the step motor.
 
    4) In the fourth mode =Christmas= :
       - the buzzer starts to play a Christmas tune (for example,
@@ -97,7 +96,7 @@
    }
 
    Christmas -> Mode123 : light_off
-   Mode123 -> Christmas : shout_evt
+   Mode123 -> Christmas : light_on
 
    @enduml
    #+END_SRC
@@ -106,13 +105,11 @@
    #+RESULTS:
    [[file:application-sm.png]]
 
-   The =button= event corresponds to a button press. The =shout_evt=
-   event corresponds to the detection of a loud sound from the
-   environment. You need to use the sound sensor module and set a
-   threshold on the sound level from which the event is detected.  The
-   =light_off= event corresponds to the light sensor not detecting
-   enough light anymore (you will need to set a threshold for the
-   detected light).
+   The =button= event corresponds to a button press. The =light_off=
+   event corresponds to the light sensor not detecting enough light
+   anymore (you will need to set a threshold for the detected
+   light). The =light_on= is when the light is sensor detects enough
+   light.
 
    When in mode =Angle=, the display shows the value of the
    potentiometer. In particular, this value should be discrete: the
@@ -122,15 +119,11 @@
    one value to the next one, the buzzer should play a short "click"
    sound. For example, if the current value is a 4, and the user turns
    the potentiometer clockwise to reach value 5, then the buzzer plays
-   a short "click" and shows "5" on the display. Additionally, when
-   the display shows a value less than 4, the step motor turns
-   anticlockwise, when it shows the value 5 the motor is turned off,
-   when it shows a value greater than 5 it turns clockwise. The motor
-   is turned off when going out of the state.
+   a short "click" and shows "5" on the display. Additionally, the
+   step motor turns anticlockwise when the counter decreases and
+   clockwise when the counter increases.
 
-   Develop the application using Arduino and FreeRTOS. Some hints:
-   - you will need to use separate threads and/or interrupt routines
-     to deal with the different sensors.
-
-   - use techniques similar to the one used for code-generation from
-     StateCharts to properly organize your code.
+   Develop the application using Arduino and FreeRTOS. Since memory is
+   *very limited*, you need to use a small number of threads (no more
+   than 2 or 3). Use techniques similar to the one used for
+   code-generation from StateCharts to properly organize your code.
