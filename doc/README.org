@@ -13,8 +13,6 @@
      follow the instruction on the web site to install it on the
      machines of A11.
  
-   I personnally use PlatformIO, and I recommend you to do the same. 
-
 
 ** Seeed studio tutorials 
 
@@ -32,19 +30,6 @@
    - https://github.com/Seeed-Studio/Sketchbook_Starter_Kit_for_Arduino
 
 
-** FreeRTOS 
-
-   For the project, we will use the FreeRTOS real-time operating
-   system. The complete documentation is available [[https://freertos.org/FreeRTOS-quick-start-guide.html][here]]. In
-   particular, look at the developers doc.
-
-   To install FreeRTOS for your project, the procedure is sligthly
-   different for the Arduino IDE and for the PlatformIO. 
-
-   - [[https://www.arduino.cc/reference/en/libraries/freertos/][Using FreeRTOS on the Arduino IDE]]
-   - [[https://docs.platformio.org/en/latest/frameworks/freertos.html][Using FreeRTOS on PlatformIO]]
-
-
 * Project
 
 ** List of sensors and actuators used in the project
@@ -60,10 +45,8 @@
 
 ** Description  
 
-   The objective of this student project is to put into practice
-   almost everything we have seen so far in the course in a real
-   embedded system. You will develop a prototype of a small gadget for
-   Christmas with an Arduino board. 
+   The objective of this student project is to develop a prototype of
+   a small gadget for Christmas with an Arduino board.
 
    The application has four operating modes. 
 
@@ -123,7 +106,6 @@
    step motor turns anticlockwise when the counter decreases and
    clockwise when the counter increases.
 
-   Develop the application using Arduino and FreeRTOS. Since memory is
-   *very limited*, you need to use a small number of threads (no more
-   than 2 or 3). Use techniques similar to the one used for
-   code-generation from StateCharts to properly organize your code.
+   Develop the application using Arduino. Use techniques similar to
+   the one used for code-generation from StateCharts to properly
+   organize your code. Pay attention, the memory is *very limited*. 
