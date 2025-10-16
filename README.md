@@ -97,7 +97,7 @@ following state machine:
 The `button` event corresponds to a button press. The `light_off`
 event corresponds to the light sensor not detecting enough light
 anymore (you will need to set a threshold for the detected
-light). The `light_on` is when the light is sensor detects enough
+light). The `light_on` is when the light sensor detects enough
 light.
 
 When in mode `Angle`, the display shows the value of the
