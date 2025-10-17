@@ -48,22 +48,6 @@
    The objective of this student project is to develop a prototype of
    a small gadget for Christmas with an Arduino board.
 
-   The application has four operating modes. 
-
-   1) In the first mode =Time= the display shows the number of
-      seconds since the device has been reset.
-
-   2) In the second mode =Temp=, the display shows the value of the
-      temperature sensor (possibly in Celsius degrees).
-
-   3) In the third mode =Angle=, the display shows the values coming
-      from the potentiometer and uses the step motor.
-
-   4) In the fourth mode =Christmas= :
-      - the buzzer starts to play a Christmas tune (for example,
-        Jingle Bells);
-      - the display shows the Christmas date: =25:12=.
-
    The application changes from one mode to the other depending on the
    status of the button and of other sensors, according to the
    following state machine:
@@ -73,13 +57,23 @@
    [*] --> Mode123
    state Mode123 {
      [*] --> Time
-     Time -> Temp : button 
-     Temp --> Angle : button
-     Angle --> Time : button 
+
+     state Light {
+        Bright --> Dark : light_on
+        Dark   --> Bright : light_off
+     }
+
+     Time -> Temp   : tick_up 
+     Temp --> Light : tick_up
+     Light --> Time : tick_up
+
+     Temp -> Time   : tick_dw
+     Light --> Temp : tick_dw
+     Time --> Light : tick_dw
    }
 
-   Christmas -> Mode123 : light_off
-   Mode123 -> Christmas : light_on
+   Christmas -> Mode123 : button
+   Mode123 -> Christmas : button
 
    @enduml
    #+END_SRC
@@ -88,24 +82,55 @@
    #+RESULTS:
    [[file:application-sm.png]]
 
-   The =button= event corresponds to a button press. The =light_off=
-   event corresponds to the light sensor not detecting enough light
-   anymore (you will need to set a threshold for the detected
-   light). The =light_on= is when the light is sensor detects enough
-   light.
+   The events are the following:
+   - The =button= event corresponds to a button press;
+   - The =tick_up= event corresponds to turning the potentiometer to
+     the right for one tick;
+   - The =tick_dw= event corresponds to turning the potentiometer to
+     the left for one tick.
+   - The =light_off= event corresponds to the light sensor not
+     detecting enough light (you will need to set a threshold for the
+     detected light).
+   - The =light_on= is when the light is sensor detects enough light.
 
-   When in mode =Angle=, the display shows the value of the
-   potentiometer. In particular, this value should be discrete: the
-   minimum value is 0 (corresponding to the potentiometer at its
-   minimum resistance), and the maximum should be 9 (corresponding to
-   its maximum resistance). When the user turns the potentiometer from
-   one value to the next one, the buzzer should play a short "click"
-   sound. For example, if the current value is a 4, and the user turns
-   the potentiometer clockwise to reach value 5, then the buzzer plays
-   a short "click" and shows "5" on the display. Additionally, the
-   step motor turns anticlockwise when the counter decreases and
-   clockwise when the counter increases.
+   The states are the following:
 
+   1) In state =Time= the display shows the number of
+      seconds since the device has been reset on the display.
+
+   2) In state =Temp=, the display shows on the display the value of
+      the temperature sensor (in Celsius degrees).
+
+   3) In state =Christmas= :
+      - the buzzer starts to play a Christmas tune (for example,
+        Jingle Bells);
+      - the display shows the Christmas date: =25:12=.
+
+   4) State =Light= has two substates:
+	  - state =Bright= turns the backlight of the display on, and
+        shows the string "Merry Christmas"
+
+	  - state =Dark= turns the backlight of the display off, and shows
+        the string "Happy new year".
+   
+   While playing the music in the Christmas mode, the music should
+   stop immediately as soon as the state machine exits the state. When
+   entering the state again later, the music continue from where it
+   were interrupted.
+   
+   The value of the potentiometer should be discretized between
+   =0-9=. When the user turns the potentiometer from one value to the
+   next one, the buzzer should play a short "click" sound. For
+   example, if the current value is a 4, and the user turns the
+   potentiometer clockwise to reach value 5, then the buzzer plays a
+   short "click" and triggers the =tick_up= event.  If the counter
+   decreases (ex. from 7 to 6) then the buzzer plays a click sound,
+   and the =tick_dw= event is triggered.  Additionally, the step motor
+   turns anticlockwise when the counter decreases and clockwise when
+   the counter increases.
+   
+** Development
+  
    Develop the application using Arduino. Use techniques similar to
    the one used for code-generation from StateCharts to properly
-   organize your code. Pay attention, the memory is *very limited*. 
+   organize your code. Pay attention, the memory is *very limited*.
