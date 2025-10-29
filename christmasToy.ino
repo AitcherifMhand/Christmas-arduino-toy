@@ -2,29 +2,46 @@
  * Adapted for Grove Buzzer on D3 with RGB LCD Display
  */
 
-enum State {Mode123 = 0, Christmas = 1};
-enum Events {Button = 0};
-
-State s = Mode123;
-int speakerPin = 3;  // Grove Buzzer connect to D3
-const int pinButton = 4;
 #include <Wire.h>
 #include "rgb_lcd.h"
 
+// Pin definitions
+const int pinButton = 4;
+const int pinBuzzer = 3;
+const int pinTemp = A0;
+const int pinLight = A1;
+const int pinPot = A2;
+
+// States
+enum MainState { MODE123, CHRISTMAS };
+enum Mode123State { TIME, TEMP, LIGHT };
+enum LightState { BRIGHT, DARK };
+
+// Events
+enum Event { NO_EVENT,BUTTON,TICK_UP,TICK_DOWN,LIGHT_ON,LIGHT_OFF};
+
+// Current states
+MainState mainState = MODE123;
+Mode123State mode123State = TIME;
+LightState lightState = BRIGHT;
+
+// RGB LCD
 rgb_lcd lcd;
+
+// Music variables
+const int christmasLength = 28;
+char christmasNotes[] = "eeeeeegcde fffffeeeeedde"; 
+int christmasBeats[] = {1,1,2,1,1,2,1,1,1,1,4,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1,1,4};
+int tempo = 200;
+bool playMusic = false;
+int currentNote = 0;
+unsigned long lastNoteTime = 0;
+bool musicPaused = false;
 
 const int colorR = 255;
 const int colorG = 0;
 const int colorB = 255;
-int length = 15; // the number of notes
-char notes[] = "ccggaagffeeddc "; // a space represents a rest
-int beats[] = { 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 2, 4 };
-int tempo = 300;
 
-bool playMusic = false;
-int currentNote = 0;
-unsigned long lastNoteTime = 0;
-bool buttonPressed = false;
 
 void playTone(int tone, int duration) {
     for (long i = 0; i < duration * 1000L; i += tone * 2) {
@@ -109,27 +126,41 @@ void playMusicInBackground() {
 }
 
 void setup() {
+    Serial.begin(9600);
     lcd.begin(16, 2);
-    lcd.setRGB(colorR, colorG, colorB);
-    pinMode(speakerPin, OUTPUT);
+    lcd.setRGB(255, 0, 255);
     pinMode(pinButton, INPUT);
-    
-    handleState(s);
-}
+    pinMode(pinBuzzer, OUTPUT);
+    pinMode(pinTemp, INPUT);
+    pinMode(pinLight, INPUT);
+    pinMode(pinPot, INPUT);
+    }
 
 void loop() {
-    updateState();
+    Event event = checkEvents();
     
-    if (s == Mode123) {
-        lcd.setCursor(0, 1);
-        lcd.print("Time: ");
-        lcd.print(millis() / 1000);
-        lcd.print("s  ");
+    if (event != NO_EVENT) {
+        handleState(event);
     }
     
-    if (s == Christmas && playMusic) {
+    if (mainState == MODE123) {
+        if (mode123State == TIME) {
+            lcd.setCursor(0, 1);
+            lcd.print("Time: ");
+            lcd.print(millis() / 1000);
+            lcd.print("s  ");
+        }
+        else if (mode123State == TEMP) {
+            lcd.setCursor(0, 1);
+            lcd.print("Temp: ");
+            float temp = readTemperature();
+            lcd.print(temp, 1);
+            lcd.print("C  ");
+        }
+    }    
+    if (mainState == CHRISTMAS && playMusic) {
         playMusicInBackground();
     }
     
     delay(50);
-}
+    }
