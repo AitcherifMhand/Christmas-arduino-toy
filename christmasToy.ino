@@ -1,5 +1,4 @@
-/* MIDI Melody Conversion
- * Adapted for Grove Buzzer on D3 with RGB LCD Display
+/* Christmas Gadget - Basic State Machine Implementation
  */
 
 #include <Wire.h>
@@ -36,105 +35,33 @@ int tempo = 200;
 bool playMusic = false;
 int currentNote = 0;
 unsigned long lastNoteTime = 0;
-bool musicPaused = false;
 
-const int colorR = 255;
-const int colorG = 0;
-const int colorB = 255;
+// Button debouncing
+bool lastButtonState = LOW;
+unsigned long lastDebounceTime = 0;
+const unsigned long debounceDelay = 50;
 
-
-void playTone(int tone, int duration) {
-    for (long i = 0; i < duration * 1000L; i += tone * 2) {
-        digitalWrite(speakerPin, HIGH);
-        delayMicroseconds(tone);
-        digitalWrite(speakerPin, LOW);
-        delayMicroseconds(tone);
-    }
-}
-
-void playNote(char note, int duration) {
-    char names[] = { 'c', 'd', 'e', 'f', 'g', 'a', 'b', 'C' };
-    int tones[] = { 1915, 1700, 1519, 1432, 1275, 1136, 1014, 956 };
-
-    for (int i = 0; i < 8; i++) {
-        if (names[i] == note) {
-            playTone(tones[i], duration);
-        }
-    }
-}
-
-void handleState(State S) {
-    switch(S) {
-        case Mode123:
-            lcd.clear();
-            lcd.setCursor(0, 0);
-            lcd.print("Mode 123");
-            playMusic = false; 
-            currentNote = 0; 
-            break;
-        case Christmas:
-            lcd.clear();
-            lcd.setCursor(0, 0);
-            lcd.print("Merry Christmas!");
-            lcd.setCursor(0, 1);
-            lcd.print("25 : 12");
-            playMusic = true; 
-            currentNote = 0;
-            lastNoteTime = millis(); 
-            break;
-    }
-}
-
-void updateState() {
-    if (digitalRead(pinButton) == HIGH) {
-        if (!buttonPressed) {
-            buttonPressed = true;
-            
-            if (s == Mode123) {
-                s = Christmas;
-            } else {
-                s = Mode123;
-            }
-            handleState(s);
-        }
-    } else {
-        buttonPressed = false;
-    }
-}
-
-void playMusicInBackground() {
-    if (!playMusic || currentNote >= length) {
-        return;
-    }
-    
-    unsigned long currentTime = millis();
-    
-    if (currentTime - lastNoteTime >= (beats[currentNote] * tempo + tempo / 2)) {
-        if (notes[currentNote] == ' ') {
-        } else {
-            playNote(notes[currentNote], beats[currentNote] * tempo);
-        }
-        
-        currentNote++;
-        
-        lastNoteTime = currentTime;
-        
-        if (currentNote >= length) {
-            playMusic = false;
-        }
-    }
-}
+void playTone(int tone, int duration);
+void playNote(char note, int duration);
+void handleState(Event event);
+Event checkEvents();
+void playMusicInBackground();
+void enterState();
 
 void setup() {
     Serial.begin(9600);
+    
     lcd.begin(16, 2);
     lcd.setRGB(255, 0, 255);
+    
     pinMode(pinButton, INPUT);
     pinMode(pinBuzzer, OUTPUT);
     pinMode(pinTemp, INPUT);
     pinMode(pinLight, INPUT);
     pinMode(pinPot, INPUT);
-    }
+    
+    enterState();
+}
 
 void loop() {
     Event event = checkEvents();
@@ -153,14 +80,131 @@ void loop() {
         else if (mode123State == TEMP) {
             lcd.setCursor(0, 1);
             lcd.print("Temp: ");
-            float temp = readTemperature();
-            lcd.print(temp, 1);
+            lcd.print("--.-");
             lcd.print("C  ");
         }
-    }    
+    }
+    
     if (mainState == CHRISTMAS && playMusic) {
         playMusicInBackground();
     }
     
     delay(50);
+}
+
+Event checkEvents() {
+    bool reading = digitalRead(pinButton);
+    
+    if (reading != lastButtonState) {
+        lastDebounceTime = millis();
+        lastButtonState = reading;  
     }
+    
+    if (reading == HIGH) { 
+        return BUTTON;
+    }
+ 
+    lastButtonState = reading;
+    
+    return NO_EVENT;
+}
+
+void handleState(Event event) {
+    switch(mainState) {
+        case MODE123:
+            switch(event) {
+                case BUTTON:
+                    mainState = CHRISTMAS;
+                    enterState();
+                    return;
+            }
+            break;
+            
+        case CHRISTMAS:
+            switch(event) {
+                case BUTTON:
+                    mainState = MODE123;
+                    mode123State = TIME;
+                    enterState();
+                    break;
+            }
+            break;
+    }
+} 
+
+void enterState() {
+    switch(mainState) {
+        case MODE123:
+            playMusic = false;            
+            switch(mode123State) {
+                case TIME:
+                    lcd.clear();
+                    lcd.setCursor(0, 0);
+                    lcd.print("TIME MODE");
+                    break;
+                    
+                case TEMP:
+                    lcd.clear();
+                    lcd.setCursor(0, 0);
+                    lcd.print("TEMP MODE");
+                    break;
+                    
+                case LIGHT:
+                    lcd.clear();
+                    lcd.setCursor(0, 0);
+                    lcd.print("LIGHT MODE");
+                    break;
+            }
+            break;
+            
+        case CHRISTMAS:
+            lcd.clear();
+            lcd.setCursor(0, 0);
+            lcd.print("25 : 12");
+            playMusic = true;
+            currentNote = 0;
+            lastNoteTime = millis();
+            break;
+    }
+}
+
+void playTone(int tone, int duration) {
+    for (long i = 0; i < duration * 1000L; i += tone * 2) {
+        digitalWrite(pinBuzzer, HIGH);
+        delayMicroseconds(tone);
+        digitalWrite(pinBuzzer, LOW);
+        delayMicroseconds(tone);
+    }
+}
+
+void playNote(char note, int duration) {
+    char names[] = {'c', 'd', 'e', 'f', 'g', 'a', 'b', 'C'};
+    int tones[] = {1915, 1700, 1519, 1432, 1275, 1136, 1014, 956};
+    
+    for (int i = 0; i < 8; i++) {
+        if (names[i] == note) {
+            playTone(tones[i], duration);
+            return;
+        }
+    }
+}
+
+void playMusicInBackground() {
+    if (!playMusic || currentNote >= christmasLength) {
+        if (currentNote >= christmasLength) {
+            currentNote = 0;
+        }
+        return;
+    }
+    
+    unsigned long currentTime = millis();
+    
+    if (currentTime - lastNoteTime >= (christmasBeats[currentNote] * tempo + tempo / 2)) {
+        if (christmasNotes[currentNote] != ' ') {
+            playNote(christmasNotes[currentNote], christmasBeats[currentNote] * tempo);
+        }
+        
+        currentNote++;
+        lastNoteTime = currentTime;
+    }
+}
