@@ -1,4 +1,5 @@
-/* Christmas Gadget - Basic State Machine Implementation
+/* Christmas Gadget - Refactored State Machine Implementation
+ * Single handleState function with event-driven architecture
  */
 
 #include <Wire.h>
@@ -35,31 +36,50 @@ int tempo = 200;
 bool playMusic = false;
 int currentNote = 0;
 unsigned long lastNoteTime = 0;
+bool musicPaused = false;
 
 // Button debouncing
 bool lastButtonState = LOW;
 unsigned long lastDebounceTime = 0;
 const unsigned long debounceDelay = 50;
 
+// Potentiometer
+int lastPotValue = -1;
+int currentPotDiscreteValue = -1;
+
+// Light sensor
+const int lightThreshold = 400;
+bool lastLightState = true; // true = bright
+
+// Temperature sensor
+const int B = 3975;
+
 void playTone(int tone, int duration);
 void playNote(char note, int duration);
+void playClickSound();
 void handleState(Event event);
 Event checkEvents();
 void playMusicInBackground();
+float readTemperature();
+int readDiscretePotValue();
+bool isLightBright();
 void enterState();
 
 void setup() {
     Serial.begin(9600);
     
+    // Initialize LCD
     lcd.begin(16, 2);
     lcd.setRGB(255, 0, 255);
     
+    // Setup pins
     pinMode(pinButton, INPUT);
     pinMode(pinBuzzer, OUTPUT);
     pinMode(pinTemp, INPUT);
     pinMode(pinLight, INPUT);
     pinMode(pinPot, INPUT);
     
+    // Initialize state
     enterState();
 }
 
@@ -70,6 +90,7 @@ void loop() {
         handleState(event);
     }
     
+    // Update displays based on current state
     if (mainState == MODE123) {
         if (mode123State == TIME) {
             lcd.setCursor(0, 1);
@@ -80,11 +101,13 @@ void loop() {
         else if (mode123State == TEMP) {
             lcd.setCursor(0, 1);
             lcd.print("Temp: ");
-            lcd.print("--.-");
+            float temp = readTemperature();
+            lcd.print(temp, 1);
             lcd.print("C  ");
         }
     }
     
+    // Play music in background if in Christmas mode
     if (mainState == CHRISTMAS && playMusic) {
         playMusicInBackground();
     }
@@ -100,11 +123,39 @@ Event checkEvents() {
         lastButtonState = reading;  
     }
     
-    if (reading == HIGH) { 
-        return BUTTON;
-    }
+       if (reading == HIGH) { 
+            return BUTTON;
+        }
  
     lastButtonState = reading;
+    // Check potentiometer for tick events (only in MODE123)
+    if (mainState == MODE123) {
+        int potValue = readDiscretePotValue();
+        if (potValue != currentPotDiscreteValue && currentPotDiscreteValue != -1) {
+            playClickSound();
+            
+            if (potValue > currentPotDiscreteValue) {
+                currentPotDiscreteValue = potValue;
+                return TICK_UP;
+            } else {
+                currentPotDiscreteValue = potValue;
+                return TICK_DOWN;
+            }
+        }
+        currentPotDiscreteValue = potValue;
+    }
+    
+    if (mainState == MODE123 && mode123State == LIGHT) {
+        bool currentLightState = isLightBright();
+        if (currentLightState != lastLightState) {
+            lastLightState = currentLightState;
+            if (currentLightState) {
+                return LIGHT_ON;
+            } else {
+                return LIGHT_OFF;
+            }
+        }
+    }
     
     return NO_EVENT;
 }
@@ -117,6 +168,72 @@ void handleState(Event event) {
                     mainState = CHRISTMAS;
                     enterState();
                     return;
+                default:
+                    switch(mode123State) {
+                        case TIME:
+                            switch(event) {
+                                case TICK_UP:
+                                    mode123State = TEMP;
+                                    enterState();
+                                    break;
+                                case TICK_DOWN:
+                                    mode123State = LIGHT;
+                                    enterState();
+                                    break;
+                                    
+                            }
+                            break;
+                            
+                        case TEMP:
+                            switch(event) {
+                                case TICK_UP:
+                                    mode123State = LIGHT;
+                                    enterState();
+                                    break;
+                                case TICK_DOWN:
+                                    mode123State = TIME;
+                                    enterState();
+                                    break;
+                            }
+                            break;
+                            
+                        case LIGHT:
+                            switch(event) {
+                                case TICK_UP:
+                                    mode123State = TIME;
+                                    lcd.setRGB(255, 0, 255);
+                                    enterState();
+                                    return;
+                                case TICK_DOWN:
+                                    mode123State = TEMP;
+                                    lcd.setRGB(255, 0, 255);
+                                    enterState();
+                                    return;
+                                default:
+                                    switch(lightState) {
+                                        case BRIGHT:
+                                            switch(event) {
+                                                case LIGHT_ON:
+                                                    lightState = DARK;
+                                                    enterState();
+                                                    break;
+                                            }
+                                            break;
+                                            
+                                        case DARK:
+                                            switch(event) {
+                                                case LIGHT_OFF:
+                                                    lightState = BRIGHT;
+                                                    enterState();
+                                                    break;
+                                            }
+                                            break;
+                                    }
+                                    break;
+                            }
+                            break;
+                    }
+                    break;
             }
             break;
             
@@ -150,9 +267,21 @@ void enterState() {
                     break;
                     
                 case LIGHT:
-                    lcd.clear();
-                    lcd.setCursor(0, 0);
-                    lcd.print("LIGHT MODE");
+                    switch(lightState) {
+                        case BRIGHT:
+                            lcd.setRGB(255, 255, 255); // Backlight ON 
+                            lcd.clear();
+                            lcd.setCursor(0, 0);
+                            lcd.print("Merry Christmas");
+                            break;
+                            
+                        case DARK:
+                            lcd.setRGB(0, 0, 0); // Backlight OFF
+                            lcd.clear();
+                            lcd.setCursor(0, 0);
+                            lcd.print("Happy New Year");
+                            break;
+                    }
                     break;
             }
             break;
@@ -162,7 +291,9 @@ void enterState() {
             lcd.setCursor(0, 0);
             lcd.print("25 : 12");
             playMusic = true;
-            currentNote = 0;
+            if (!musicPaused) {
+                currentNote = 0;
+            }
             lastNoteTime = millis();
             break;
     }
@@ -189,6 +320,10 @@ void playNote(char note, int duration) {
     }
 }
 
+void playClickSound() {
+    playTone(1000, 50); 
+}
+
 void playMusicInBackground() {
     if (!playMusic || currentNote >= christmasLength) {
         if (currentNote >= christmasLength) {
@@ -207,4 +342,21 @@ void playMusicInBackground() {
         currentNote++;
         lastNoteTime = currentTime;
     }
+}
+
+float readTemperature() {
+    int val = analogRead(pinTemp);
+    float resistance = (float)(1023 - val) * 10000 / val;
+    float temperature = 1 / (log(resistance / 10000) / B + 1 / 298.15) - 273.15;
+    return temperature;
+}
+
+int readDiscretePotValue() {
+    int analogValue = analogRead(pinPot);
+    return map(analogValue, 0, 1023, 0, 9);
+}
+
+bool isLightBright() {
+    int lightValue = analogRead(pinLight);
+    return lightValue >= lightThreshold;
 }
